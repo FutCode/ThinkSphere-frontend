@@ -1,42 +1,49 @@
 <template>
-    <div class="login-body">
-        <div class="login-panel">
-            <div class="login-title">用户登录</div>
-            <el-form :model="formData" :rules="rules" ref="formDataRef">
-                <el-form-item prop="username">
-                    <el-input placeholder="请输入账号" v-model="formData.username" size="large" type="text">
-                        <template #prefix>
-                            <el-icon style="margin: 0; padding: 0;">
-                                <i-ep-user />
-                            </el-icon>
-                        </template>
-                    </el-input>
-                </el-form-item>
-                <el-form-item prop="password">
-                    <el-input placeholder="请输入密码" v-model="formData.password" size="large" type="password"
-                        @keyup.enter.native="login()">
-                        <template #prefix>
-                            <el-icon style="margin: 0; padding: 0;">
-                                <i-ep-lock />
-                            </el-icon>
-                        </template>
-                    </el-input>
-                </el-form-item>
-                <!-- <el-form-item label="">
-                    <div class="check-code-panel">
-                        <el-input placeholder="请输入验证码" v-model="formData.checkCode" class="input-panel" />
-                        <img src="checkCodeUrl" class="check-code">
-                    </div>
-                </el-form-item> -->
-                <!-- <el-form-item label="">
-                    <el-checkbox label="记住密码" name="type" />
-                </el-form-item> -->
-                <el-form-item label="">
-                    <el-button type="primary" style="width: 100%;" @click="login()" size="large">登录</el-button>
-                </el-form-item>
-            </el-form>
-        </div>
+  <div class="login-body">
+    <div class="login-panel">
+      <div class="login-title">ThinkSphere - 思域</div>
+      <el-form :model="formData" :rules="rules" ref="formDataRef">
+        
+        <!-- 用户名输入框 -->
+        <el-form-item prop="username">
+          <el-input
+            placeholder="请输入账号"
+            v-model="formData.username"
+            size="large"
+            type="text"
+          >
+            <template #prefix>
+              <el-icon><User /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <!-- 密码输入框 -->
+        <el-form-item prop="password">
+          <el-input
+            placeholder="请输入密码"
+            v-model="formData.password"
+            size="large"
+            type="password"
+            @keyup.enter.native="login()"
+          >
+            <template #prefix>
+              <el-icon><Lock /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <el-form-item label="">
+          <el-button
+            type="primary"
+            style="width: 100%;"
+            @click="login()"
+            size="large"
+          >登录</el-button>
+        </el-form-item>
+      </el-form>
     </div>
+  </div>
 </template>
 
 <script setup>
@@ -45,6 +52,9 @@ import { ref, reactive, } from 'vue'
 // import { ElMessage } from 'element-plus';
 import axios from '@/utils/request';      //这里使用自行封装的axios，下文已给出，照搬后修改运行端口即可
 import { useRouter } from 'vue-router';
+
+import { User, Lock } from '@element-plus/icons-vue'
+
 
 // const checkCodeUrl = "api/checkCode?" + new Date().getTime();
 //表单
@@ -133,4 +143,17 @@ const login = () => {
         }
     }
 }
+
+/* 控制输入框前缀图标的大小和位置 */
+:deep(.el-input .el-input__prefix) {
+  margin-left: 0px;       /* 让图标稍微贴边，不会占太宽 */
+  display: flex;
+  align-items: center;    /* 垂直居中 */
+}
+
+:deep(.el-input .el-input__prefix .el-icon) {
+  font-size: 16px;        /* 调小图标大小（默认是 1em ≈ 20px，可以改成 14px~16px） */
+  color: #909399;         /* 颜色柔和点，和 placeholder 匹配 */
+}
+
 </style>
