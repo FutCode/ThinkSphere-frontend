@@ -50,10 +50,11 @@
 import { ref, reactive, } from 'vue'
 // Element-Plus的依赖采用的是自动导入，所以这里无需显示的引入，其他地方的element-plus引用同理
 // import { ElMessage } from 'element-plus';
-import axios from '@/utils/request';      //这里使用自行封装的axios，下文已给出，照搬后修改运行端口即可
+import service from '@/utils/request';      //这里使用自行封装的axios，下文已给出，照搬后修改运行端口即可
 import { useRouter } from 'vue-router';
 
 import { User, Lock } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus';
 
 
 // const checkCodeUrl = "api/checkCode?" + new Date().getTime();
@@ -86,24 +87,37 @@ const login = () => {
     // console.log(form_obj.username);
     // console.log(form_obj.password);
 
-    axios.post("/login", form_obj).then(res => {
-        if (res) {
-            ElMessage({
-                message: '登录成功',
-                type: 'success',
-            })
+    // axios.post("/login", form_obj).then(res => {
+    //     if (res) {
+    //         ElMessage({
+    //             message: '登录成功',
+    //             type: 'success',
+    //         })
 
-            let tokenObj = { token: " isLogin", startTime: new Date().getTime() };
-            window.localStorage.setItem("isLogin", JSON.stringify(tokenObj));
-            localStorage.setItem("username", JSON.parse(JSON.stringify(formData.username)));
+    //         let tokenObj = { token: " isLogin", startTime: new Date().getTime() };
+    //         window.localStorage.setItem("isLogin", JSON.stringify(tokenObj));
+    //         localStorage.setItem("username", JSON.parse(JSON.stringify(formData.username)));
 
-            router.push("/");
+    //         router.push("/");
 
-        } else {
-            ElMessage.error('账号或密码错误！！！登录失败！！！')
-        }
-    });
-
+    //     } else {
+    //         ElMessage.error('账号或密码错误！！！登录失败！！！')
+    //     }
+    // });
+        service.post('/login', {
+            username: form_obj.username,
+            password: form_obj.password
+          })
+          .then(successResponse => {
+            console.log(successResponse.code)
+            if (successResponse.code === 200) {
+              router.push('/index');
+            }
+          })
+          .catch(failResponse => {
+            ElMessage.error('登录失败：' + failResponse)
+          })
+      
 
 
 };
