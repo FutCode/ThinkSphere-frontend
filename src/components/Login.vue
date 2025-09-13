@@ -101,7 +101,7 @@ const login = () => {
 
 <style lang="scss" scoped >
 .login-body {
-    background: url("https://www.loliapi.com/acg/") center center no-repeat;
+    background: url("https://bing.img.run/rand.php") center center no-repeat;
     background-size: cover; // 自动裁切填充，不拉伸
     height: 100%;
     width: 100%;
