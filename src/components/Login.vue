@@ -104,22 +104,28 @@ const login = () => {
     //         ElMessage.error('账号或密码错误！！！登录失败！！！')
     //     }
     // });
-        service.post('/login', {
-            username: form_obj.username,
-            password: form_obj.password
-          })
-          .then(successResponse => {
-            console.log(successResponse.code)
-            if (successResponse.code === 200) {
-              router.push('/index');
-            }
-          })
-          .catch(failResponse => {
-            ElMessage.error('登录失败：' + failResponse)
-          })
-      
-
-
+    service.post('/login', {
+        username: form_obj.username,
+        password: form_obj.password
+        })
+        .then(successResponse => {
+        console.log(successResponse)
+        // console.log(successResponse.code)
+        if (successResponse.code === 200) {//在 JavaScript 中，三个等号（===）表示全等比较，也叫严格相等。它会同时比较值和类型，只有当两者都相等时，结果才为 true。
+            // ElMessage.success({message: successResponse.data.username + "，欢迎回来！"});
+            ElMessage.success({message: "欢迎回来！"});
+            // 之后可以考虑添加记住登录态功能
+            // let tokenObj = { token: " isLogin", startTime: new Date().getTime() };
+            // window.localStorage.setItem("isLogin", JSON.stringify(tokenObj));
+            router.push('/index');
+        }
+        else {
+            ElMessage.error('登录失败：' + successResponse.message);
+        }
+        })
+        .catch(failResponse => {
+        ElMessage.error('发生错误：' + failResponse)
+        })
 };
 </script>
 
