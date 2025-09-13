@@ -1,5 +1,5 @@
 import axios from 'axios'
-const URL =  "http://localhost:8181"
+const URL =  "http://localhost:8181/api"
 // create an axios instance
 const service = axios.create({
 	baseURL: URL, // url = base url + request url
