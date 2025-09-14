@@ -55,6 +55,36 @@ import { useRouter } from 'vue-router';
 
 import { User, Lock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus';
+import { storage } from '@/store/store'
+
+try {
+  var saved_username = storage.get('username')
+  console.log(saved_username)
+  if (saved_username != 'username') {
+    var saved_password = storage.get('password')
+    service.post('/login', {
+        username: saved_username,
+        password: saved_password
+        })
+        .then(successResponse => {
+        console.log(successResponse)
+        // console.log(successResponse.code)
+        if (successResponse.code === 200) {//在 JavaScript 中，三个等号（===）表示全等比较，也叫严格相等。它会同时比较值和类型，只有当两者都相等时，结果才为 true。
+            // ElMessage.success({message: successResponse.data.username + "，欢迎回来！"});
+            ElMessage.success({message: "自动登录成功，欢迎回来！"});
+            router.push('/index');
+        }
+        else {
+            ElMessage.error('自动登录失败：' + successResponse.message);
+        }
+        })
+        .catch(failResponse => {
+        ElMessage.error('发生错误：' + failResponse)
+        })
+      }
+} catch (error) {
+  console.log(error)
+}
 
 
 // const checkCodeUrl = "api/checkCode?" + new Date().getTime();
@@ -114,7 +144,9 @@ const login = () => {
         if (successResponse.code === 200) {//在 JavaScript 中，三个等号（===）表示全等比较，也叫严格相等。它会同时比较值和类型，只有当两者都相等时，结果才为 true。
             // ElMessage.success({message: successResponse.data.username + "，欢迎回来！"});
             ElMessage.success({message: "欢迎回来！"});
-            // 之后可以考虑添加记住登录态功能
+            // 使用localstorage记住账号密码用于自动登录
+            storage.set('username', form_obj.username)
+            storage.set('password', form_obj.password)
             // let tokenObj = { token: " isLogin", startTime: new Date().getTime() };
             // window.localStorage.setItem("isLogin", JSON.stringify(tokenObj));
             router.push('/index');
