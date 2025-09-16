@@ -12,13 +12,15 @@
         <div class="library-sidebar">
           <h3>图书分类</h3>
           <ul class="category-list">
-            <li class="category-item active">全部图书</li>
-            <li class="category-item">编程技术</li>
-            <li class="category-item">文学小说</li>
-            <li class="category-item">历史传记</li>
-            <li class="category-item">科学科普</li>
-            <li class="category-item">经济管理</li>
-            <li class="category-item">艺术设计</li>
+            <li
+              v-for="c in categories"
+              :key="c.cid"
+              class="category-item"
+              :class="{ active: activeCategoryCid === c.cid }"
+              @click="selectCategory(c.cid)"
+            >
+              {{ c.label }}
+            </li>
           </ul>
         </div>
         
@@ -76,7 +78,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { Search, Plus } from '@element-plus/icons-vue'
 import NavMenu from '../common/NavMenu.vue'
 import request from '@/utils/request'
@@ -85,6 +87,18 @@ import request from '@/utils/request'
 const searchQuery = ref('')
 const currentPage = ref(1)
 const pageSize = ref(12)
+
+// 分类映射（cid: 1-6）
+const categories = ref([
+  { label: '全部图书', cid: 0 },
+  { label: '文学', cid: 1 },
+  { label: '流行', cid: 2 },
+  { label: '文化', cid: 3 },
+  { label: '生活', cid: 4 },
+  { label: '经管', cid: 5 },
+  { label: '科技', cid: 6 }
+])
+const activeCategoryCid = ref(0)
 
 // 后端返回的图书数据
 const books = ref([])
@@ -101,26 +115,39 @@ const loadBooks = async () => {
 
 // 计算属性
 const filteredBooks = computed(() => {
-  if (!searchQuery.value) {
-    return books.value.slice((currentPage.value - 1) * pageSize.value, currentPage.value * pageSize.value)
+  // 基础集合
+  let base = books.value
+  // 分类过滤
+  if (activeCategoryCid.value) {
+    base = base.filter(b => String(b.cid) === String(activeCategoryCid.value))
   }
-  const filtered = books.value.filter(book =>
-    (book.title || '').includes(searchQuery.value) ||
-    (book.author || '').includes(searchQuery.value) ||
-    ((book.cid + '') || '').includes(searchQuery.value)
-  )
-  return filtered.slice((currentPage.value - 1) * pageSize.value, currentPage.value * pageSize.value)
+  // 关键词过滤
+  if (searchQuery.value) {
+    base = base.filter(book =>
+      (book.title || '').includes(searchQuery.value) ||
+      (book.author || '').includes(searchQuery.value) ||
+      ((book.cid + '') || '').includes(searchQuery.value)
+    )
+  }
+  // 分页
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = currentPage.value * pageSize.value
+  return base.slice(start, end)
 })
 
 const totalBooks = computed(() => {
-  if (!searchQuery.value) {
-    return books.value.length
+  let base = books.value
+  if (activeCategoryCid.value) {
+    base = base.filter(b => String(b.cid) === String(activeCategoryCid.value))
   }
-  return books.value.filter(book =>
-    (book.title || '').includes(searchQuery.value) ||
-    (book.author || '').includes(searchQuery.value) ||
-    ((book.cid + '') || '').includes(searchQuery.value)
-  ).length
+  if (searchQuery.value) {
+    base = base.filter(book =>
+      (book.title || '').includes(searchQuery.value) ||
+      (book.author || '').includes(searchQuery.value) ||
+      ((book.cid + '') || '').includes(searchQuery.value)
+    )
+  }
+  return base.length
 })
 
 // 方法
@@ -154,6 +181,17 @@ const onViewDetail = (book) => {
     win.opener = null
   }
 }
+
+// 选择分类
+const selectCategory = (cid) => {
+  activeCategoryCid.value = cid
+  currentPage.value = 1
+}
+
+// 搜索时重置到第一页
+watch(searchQuery, () => {
+  currentPage.value = 1
+})
 </script>
 
 <style scoped>
