@@ -284,9 +284,21 @@ watch(searchQuery, () => {
 
 .books-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr); /* 默认小屏两列 */
   gap: 25px;
   margin-bottom: 30px;
+}
+
+@media (min-width: 769px) {
+  .books-grid {
+    grid-template-columns: repeat(3, 1fr); /* 中屏三列 */
+  }
+}
+
+@media (min-width: 1200px) {
+  .books-grid {
+    grid-template-columns: repeat(4, 1fr); /* 大屏四列 */
+  }
 }
 
 .book-item {
