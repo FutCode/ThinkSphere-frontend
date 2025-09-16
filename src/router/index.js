@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import { storage } from '@/store/store'
+import Library from '../components/library/LibraryIndex.vue'
+import Home from '../components/Home.vue'
+import Appindex from '../components/home/Appindex.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -19,18 +22,35 @@ const router = createRouter({
       component: () => import('../views/AboutView.vue'),
     },
     {
+      path: '/home',
+      name: 'Home',
+      component: Home,
+      // home页面并不需要被访问
+      redirect: '/index',
+      children: [
+        {
+          path: '/index',
+          name: 'AppIndex',
+          component: Appindex,
+          meta: {
+            requireAuth: false
+          }
+        },
+        {
+          path: '/library',
+          name: 'Library',
+          component: Library,
+          meta: {
+            requireAuth: false
+          }
+        }
+      ]
+    },
+    {
       path: '/login',
       name: 'login',
       component: () => import('../components/Login.vue'),
     },
-    {
-      path: '/index',
-      name: 'AppIndex',
-      component: () => import('../components/home/Appindex.vue'),
-      meta: {
-        requireAuth: true
-      },
-    }
   ],
 })
 
