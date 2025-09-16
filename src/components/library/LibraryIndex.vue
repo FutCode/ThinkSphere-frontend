@@ -284,7 +284,7 @@ watch(searchQuery, () => {
 
 .books-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 25px;
   margin-bottom: 30px;
 }
@@ -306,7 +306,7 @@ watch(searchQuery, () => {
   position: relative;
   width: 100%;
   /* 使用等比宽高，随列宽变化填充屏幕 */
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
   overflow: hidden;
   background: #f5f5f5;
 }
