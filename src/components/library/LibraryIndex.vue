@@ -54,7 +54,7 @@
                 <p class="book-author">{{ book.author }}</p>
                 <div class="book-meta">
                   <span class="book-date">{{ book.date }}</span>
-                  <el-tag size="small">分类ID: {{ book.cid }}</el-tag>
+                  <el-tag size="small">{{ book.label }}</el-tag>
                 </div>
                 <p class="book-description">{{ book.abs }}</p>
               </div>
@@ -103,11 +103,26 @@ const activeCategoryCid = ref(0)
 // 后端返回的图书数据
 const books = ref([])
 
+// cid -> 分类标签映射
+const cidLabelMap = {
+  1: '文学',
+  2: '流行',
+  3: '文化',
+  4: '生活',
+  5: '经管',
+  6: '科技'
+}
+
 // 从后端加载书籍列表
 const loadBooks = async () => {
   try {
     const data = await request({ url: '/books', method: 'get' })
-    books.value = Array.isArray(data) ? data : []
+    const list = Array.isArray(data) ? data : []
+    // 为每本书补充 label 字段，便于展示与搜索
+    books.value = list.map(b => ({
+      ...b,
+      label: b?.label ?? cidLabelMap[Number(b?.cid)] ?? ''
+    }))
   } catch (err) {
     console.error('加载图书失败', err)
   }
@@ -126,7 +141,8 @@ const filteredBooks = computed(() => {
     base = base.filter(book =>
       (book.title || '').includes(searchQuery.value) ||
       (book.author || '').includes(searchQuery.value) ||
-      ((book.cid + '') || '').includes(searchQuery.value)
+      ((book.cid + '') || '').includes(searchQuery.value) ||
+      (book.label || '').includes(searchQuery.value)
     )
   }
   // 分页
@@ -144,7 +160,8 @@ const totalBooks = computed(() => {
     base = base.filter(book =>
       (book.title || '').includes(searchQuery.value) ||
       (book.author || '').includes(searchQuery.value) ||
-      ((book.cid + '') || '').includes(searchQuery.value)
+      ((book.cid + '') || '').includes(searchQuery.value) ||
+      (book.label || '').includes(searchQuery.value)
     )
   }
   return base.length
