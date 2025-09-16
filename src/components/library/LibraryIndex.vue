@@ -44,7 +44,7 @@
               <div class="book-cover">
                 <img :src="book.cover" :alt="book.title" />
                 <div class="book-overlay">
-                  <el-button type="primary" size="small">查看详情</el-button>
+                  <el-button type="primary" size="small" @click.stop="onViewDetail(book)">查看详情</el-button>
                 </div>
               </div>
               <div class="book-info">
@@ -143,6 +143,17 @@ const getTagType = (category) => {
 onMounted(() => {
   loadBooks()
 })
+
+// 打开必应搜索当前书籍标题
+const onViewDetail = (book) => {
+  const keyword = book?.title || book?.abs || ''
+  const q = encodeURIComponent(String(keyword))
+  const url = `https://www.bing.com/search?q=${q}`
+  const win = window.open(url, '_blank', 'noopener')
+  if (win) {
+    win.opener = null
+  }
+}
 </script>
 
 <style scoped>
