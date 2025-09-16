@@ -30,10 +30,6 @@
     </el-input>
         <a href="#nowhere" style="position:absolute; color: #222; right: 10%; padding: 15px;">更多功能</a>
 </el-menu>
-<el-main style="padding: 0px;">
-    <router-view></router-view>
-</el-main>
-
   </div>
 </template>
 
@@ -45,9 +41,9 @@ import { Search } from '@element-plus/icons-vue'
 // Reactive state
 const navList = ref([
   { name: '/index', navItem: '首页' },
-  { name: '/sphere', navItem: '笔记本' },
+  { name: '/notebook', navItem: '笔记本' },
   { name: '/library', navItem: '图书馆' },
-  { name: '/login', navItem: '管理中心' }
+  { name: '/admin', navItem: '管理中心' }
 ])
 const keywords = ref('')
 
@@ -58,10 +54,7 @@ const route = useRoute()
 const hoverBackground = computed(() => '#ffd04b')
 
 const currentPath = computed(() => {
-  const x = route.path.indexOf('/', 1)
-  if (x !== -1) {
-    return route.path.substring(0, x)
-  }
+  // 直接返回当前路径，因为我们的菜单项 name 就是完整路径
   return route.path
 })
 

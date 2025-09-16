@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import { storage } from '@/store/store'
 import Library from '../components/library/LibraryIndex.vue'
+import NotebookIndex from '../components/notebook/NotebookIndex.vue'
+import AdminCenter from '../components/admin/AdminCenter.vue'
 import Home from '../components/Home.vue'
 import Appindex from '../components/home/Appindex.vue'
 
@@ -35,16 +37,32 @@ const router = createRouter({
           meta: {
             requireAuth: false
           }
-        },
-        {
-          path: '/library',
-          name: 'Library',
-          component: Library,
-          meta: {
-            requireAuth: false
-          }
         }
       ]
+    },
+    {
+      path: '/library',
+      name: 'Library',
+      component: Library,
+      meta: {
+        requireAuth: false
+      }
+    },
+    {
+      path: '/notebook',
+      name: 'Notebook',
+      component: NotebookIndex,
+      meta: {
+        requireAuth: false
+      }
+    },
+    {
+      path: '/admin',
+      name: 'AdminCenter',
+      component: AdminCenter,
+      meta: {
+        requireAuth: false
+      }
     },
     {
       path: '/login',
