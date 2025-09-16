@@ -51,10 +51,10 @@
                 <h4 class="book-title">{{ book.title }}</h4>
                 <p class="book-author">{{ book.author }}</p>
                 <div class="book-meta">
-                  <span class="book-date">{{ book.publishDate }}</span>
-                  <el-tag size="small" :type="getTagType(book.category)">{{ book.category }}</el-tag>
+                  <span class="book-date">{{ book.date }}</span>
+                  <el-tag size="small">分类ID: {{ book.cid }}</el-tag>
                 </div>
-                <p class="book-description">{{ book.description }}</p>
+                <p class="book-description">{{ book.abs }}</p>
               </div>
             </div>
           </div>
@@ -76,72 +76,28 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { Search, Plus } from '@element-plus/icons-vue'
 import NavMenu from '../common/NavMenu.vue'
+import request from '@/utils/request'
 
 // 响应式数据
 const searchQuery = ref('')
 const currentPage = ref(1)
 const pageSize = ref(12)
 
-// 模拟图书数据
-const books = ref([
-  {
-    id: 1,
-    title: 'Vue.js设计与实现',
-    author: '霍春阳',
-    publishDate: '2022-06',
-    category: '编程技术',
-    description: '深入解析Vue.js 3.0的设计思想与实现原理，帮助开发者构建高质量的前端应用。',
-    cover: 'https://img9.doubanio.com/view/subject/s/public/s34269809.jpg'
-  },
-  {
-    id: 2,
-    title: '人类简史',
-    author: '尤瓦尔·赫拉利',
-    publishDate: '2017-02',
-    category: '历史传记',
-    description: '从石器时代到21世纪，讲述人类文明发展的宏大历史。',
-    cover: 'https://img1.doubanio.com/view/subject/s/public/s27814883.jpg'
-  },
-  {
-    id: 3,
-    title: '深入理解计算机系统',
-    author: 'Randal E. Bryant',
-    publishDate: '2016-11',
-    category: '编程技术',
-    description: '计算机系统的经典教材，深入讲解计算机系统的各个层面。',
-    cover: 'https://img1.doubanio.com/view/subject/s/public/s29195878.jpg'
-  },
-  {
-    id: 4,
-    title: '三体',
-    author: '刘慈欣',
-    publishDate: '2019-01',
-    category: '文学小说',
-    description: '中国科幻文学的里程碑之作，获得雨果奖的经典科幻小说。',
-    cover: 'https://img2.doubanio.com/view/subject/s/public/s2768378.jpg'
-  },
-  {
-    id: 5,
-    title: '原则',
-    author: '瑞·达利欧',
-    publishDate: '2018-01',
-    category: '经济管理',
-    description: '桥水基金创始人分享的人生和工作原则，助你建立属于自己的原则体系。',
-    cover: 'https://img1.doubanio.com/view/subject/s/public/s29643861.jpg'
-  },
-  {
-    id: 6,
-    title: '设计心理学',
-    author: '唐纳德·诺曼',
-    publishDate: '2015-05',
-    category: '艺术设计',
-    description: '设计领域的经典之作，深入探讨用户体验设计的心理学原理。',
-    cover: 'https://img1.doubanio.com/view/subject/s/public/s4669468.jpg'
+// 后端返回的图书数据
+const books = ref([])
+
+// 从后端加载书籍列表
+const loadBooks = async () => {
+  try {
+    const data = await request({ url: '/books', method: 'get' })
+    books.value = Array.isArray(data) ? data : []
+  } catch (err) {
+    console.error('加载图书失败', err)
   }
-])
+}
 
 // 计算属性
 const filteredBooks = computed(() => {
@@ -149,9 +105,9 @@ const filteredBooks = computed(() => {
     return books.value.slice((currentPage.value - 1) * pageSize.value, currentPage.value * pageSize.value)
   }
   const filtered = books.value.filter(book =>
-    book.title.includes(searchQuery.value) ||
-    book.author.includes(searchQuery.value) ||
-    book.category.includes(searchQuery.value)
+    (book.title || '').includes(searchQuery.value) ||
+    (book.author || '').includes(searchQuery.value) ||
+    ((book.cid + '') || '').includes(searchQuery.value)
   )
   return filtered.slice((currentPage.value - 1) * pageSize.value, currentPage.value * pageSize.value)
 })
@@ -161,9 +117,9 @@ const totalBooks = computed(() => {
     return books.value.length
   }
   return books.value.filter(book =>
-    book.title.includes(searchQuery.value) ||
-    book.author.includes(searchQuery.value) ||
-    book.category.includes(searchQuery.value)
+    (book.title || '').includes(searchQuery.value) ||
+    (book.author || '').includes(searchQuery.value) ||
+    ((book.cid + '') || '').includes(searchQuery.value)
   ).length
 })
 
@@ -183,6 +139,10 @@ const getTagType = (category) => {
   }
   return typeMap[category] || 'info'
 }
+
+onMounted(() => {
+  loadBooks()
+})
 </script>
 
 <style scoped>
