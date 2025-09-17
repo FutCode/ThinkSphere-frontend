@@ -1,6 +1,9 @@
 <template>
   <div>
     <NavMenu class="nav-menu"></NavMenu>
+    <div class="content">
+      <router-view></router-view>
+    </div>
   </div>
 </template>
 

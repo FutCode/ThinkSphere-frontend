@@ -1,10 +1,11 @@
 <template>
   <div>
     <el-row style="height: 840px;">
+      <search-bar @onSearch="searchResult" ref="searchBar"></search-bar>
       <el-tooltip
         effect="dark"
         placement="right"
-        v-for="item in books"
+        v-for="item in books.slice((currentPage-1)*pagesize,currentPage*pagesize)"
         :key="item.id"
       >
         <template #content>
@@ -22,48 +23,117 @@
           :body-style="{ padding: '10px' }"
           shadow="hover"
         >
-          <div class="cover">
+          <div class="cover" @click="editBook(item)">
             <img :src="item.cover" alt="封面" />
           </div>
           <div class="info">
             <div class="title">
               <a href="">{{ item.title }}</a>
             </div>
+            <i class="el-icon-delete" @click="deleteBook(item.id)"></i>
           </div>
           <div class="author">{{ item.author }}</div>
         </el-card>
       </el-tooltip>
+      <edit-form @onSubmit="loadBooks()" ref="edit"></edit-form>
     </el-row>
     <el-row>
       <el-pagination
-        v-model:current-page="currentPage"
-        :page-size="pageSize"
-        :total="total"
+        @current-change="handleCurrentChange"
+        :current-page="currentPage"
+        :page-size="pagesize"
+        :total="books.length"
       />
     </el-row>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted, getCurrentInstance } from 'vue'
+import EditForm from './EditForm.vue'
+import SearchBar from './SearchBar.vue'
+
+const { proxy } = getCurrentInstance()
 
 // Define reactive data
-const books = ref([
-  {
-    id: 1, // Added id for v-for key
-    cover: 'https://i.loli.net/2019/04/10/5cada7e73d601.jpg',
-    title: '三体',
-    author: '刘慈欣',
-    date: '2019-05-05',
-    press: '重庆出版社',
-    abs: '文化大革命如火如荼进行的同时。军方探寻外星文明的绝秘计划“红岸工程”取得了突破性进展。但在按下发射键的那一刻，历经劫难的叶文洁没有意识到，她彻底改变了人类的命运。地球文明向宇宙发出的第一声啼鸣，以太阳为中心，以光速向宇宙深处飞驰……',
-  },
-]);
+const books = ref([])
+const currentPage = ref(1)
+const pagesize = ref(17)
 
-// Pagination reactive data
-const currentPage = ref(1);
-const pageSize = ref(10);
-const total = ref(20);
+// Template refs
+const searchBar = ref()
+const edit = ref()
+
+// Load books from API
+const loadBooks = () => {
+  proxy.$axios.get('/books').then(resp => {
+    if (resp && resp.status === 200) {
+      books.value = resp.data
+    }
+  })
+}
+
+// Handle page change
+const handleCurrentChange = (page) => {
+  currentPage.value = page
+  console.log(currentPage.value)
+}
+
+// Search functionality
+const searchResult = () => {
+  proxy.$axios
+    .get('/search?keywords=' + searchBar.value.keywords)
+    .then(resp => {
+      if (resp && resp.status === 200) {
+        books.value = resp.data
+      }
+    })
+}
+
+// Delete book
+const deleteBook = (id) => {
+  proxy.$confirm('此操作将永久删除该书籍, 是否继续?', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    proxy.$axios
+      .post('/delete', { id: id })
+      .then(resp => {
+        if (resp && resp.status === 200) {
+          loadBooks()
+        }
+      })
+  }).catch(() => {
+    proxy.$message({
+      type: 'info',
+      message: '已取消删除'
+    })
+  })
+}
+
+// Edit book
+const editBook = (item) => {
+  edit.value.dialogFormVisible = true
+  edit.value.form = {
+    id: item.id,
+    cover: item.cover,
+    title: item.title,
+    author: item.author,
+    date: item.date,
+    press: item.press,
+    abs: item.abs,
+    category: {
+      id: item.category.id.toString(),
+      name: item.category.name
+    }
+  }
+}
+
+// Load books on component mount
+onMounted(() => {
+  loadBooks()
+})
 </script>
 
 <style scoped>
@@ -102,6 +172,18 @@ img {
 .abstract {
   display: block;
   line-height: 17px;
+}
+
+.el-icon-delete {
+  cursor: pointer;
+  float: right;
+}
+
+.switch {
+  display: flex;
+  position: absolute;
+  left: 780px;
+  top: 25px;
 }
 
 a {
