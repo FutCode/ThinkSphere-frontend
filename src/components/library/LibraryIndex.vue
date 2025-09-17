@@ -1,13 +1,13 @@
 <!-- 图书馆页面 - 统一UI风格设计 -->
 <template>
   <div>
-    <NavMenu class="nav-menu"></NavMenu>
+    <NavMenu class="nav-menu" />
     <div class="library-container">
       <div class="library-header">
         <h1>图书馆</h1>
         <p>发现、收藏和管理您的数字图书</p>
       </div>
-      
+
       <div class="library-content">
         <div class="library-sidebar">
           <h3>图书分类</h3>
@@ -23,10 +23,10 @@
             </li>
           </ul>
         </div>
-        
+
         <div class="library-main">
           <div class="toolbar">
-            <el-button type="primary" size="default">
+            <el-button type="primary" size="default" @click="goToAddBooks">
               <el-icon><Plus /></el-icon>
               添加图书
             </el-button>
@@ -40,28 +40,28 @@
               </template>
             </el-input>
           </div>
-          
+
           <div class="books-grid">
             <div class="book-item" v-for="book in filteredBooks" :key="book.id">
               <div class="book-cover">
                 <img :src="book.cover" :alt="book.title" />
-                <div class="book-overlay">
+                <!-- 查看详情定位到图片高度的 1/3 处 -->
+                <div class="overlay-action pos-1of3">
                   <el-button type="primary" size="small" @click.stop="onViewDetail(book)">查看详情</el-button>
+                </div>
+                <!-- 删除此书定位到图片高度的 2/3 处 -->
+                <div class="overlay-action pos-2of3">
+                  <el-button type="danger" size="small" @click.stop="onDeleteBook(book)">删除此书</el-button>
                 </div>
               </div>
               <div class="book-info">
                 <h4 class="book-title">{{ book.title }}</h4>
                 <p class="book-author">{{ book.author }}</p>
-                <div class="book-meta">
-                  <span class="book-date">{{ book.date }}</span>
-                  <el-tag size="small">{{ book.label }}</el-tag>
-                </div>
-                <p class="book-description">{{ book.abs }}</p>
+                <el-tag size="small" type="info">{{ book.label }}</el-tag>
               </div>
             </div>
           </div>
-          
-          <!-- 分页 -->
+
           <div class="pagination-wrapper">
             <el-pagination
               v-model:current-page="currentPage"
@@ -78,32 +78,32 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import { Search, Plus } from '@element-plus/icons-vue'
 import NavMenu from '../common/NavMenu.vue'
 import request from '@/utils/request'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
-// 响应式数据
-const searchQuery = ref('')
-const currentPage = ref(1)
-const pageSize = ref(12)
+// 路由
+const router = useRouter()
 
-// 分类映射（cid: 1-6）
+// 基础状态
 const categories = ref([
-  { label: '全部图书', cid: 0 },
-  { label: '文学', cid: 1 },
-  { label: '流行', cid: 2 },
-  { label: '文化', cid: 3 },
-  { label: '生活', cid: 4 },
-  { label: '经管', cid: 5 },
-  { label: '科技', cid: 6 }
+  { cid: 0, label: '全部' },
+  { cid: 1, label: '文学' },
+  { cid: 2, label: '流行' },
+  { cid: 3, label: '文化' },
+  { cid: 4, label: '生活' },
+  { cid: 5, label: '经管' },
+  { cid: 6, label: '科技' }
 ])
 const activeCategoryCid = ref(0)
-
-// 后端返回的图书数据
+const searchQuery = ref('')
 const books = ref([])
+const currentPage = ref(1)
+const pageSize = ref(8)
 
-// cid -> 分类标签映射
 const cidLabelMap = {
   1: '文学',
   2: '流行',
@@ -128,15 +128,12 @@ const loadBooks = async () => {
   }
 }
 
-// 计算属性
+// 计算属性（过滤 + 分页）
 const filteredBooks = computed(() => {
-  // 基础集合
   let base = books.value
-  // 分类过滤
   if (activeCategoryCid.value) {
     base = base.filter(b => String(b.cid) === String(activeCategoryCid.value))
   }
-  // 关键词过滤
   if (searchQuery.value) {
     base = base.filter(book =>
       (book.title || '').includes(searchQuery.value) ||
@@ -145,7 +142,6 @@ const filteredBooks = computed(() => {
       (book.label || '').includes(searchQuery.value)
     )
   }
-  // 分页
   const start = (currentPage.value - 1) * pageSize.value
   const end = currentPage.value * pageSize.value
   return base.slice(start, end)
@@ -167,21 +163,9 @@ const totalBooks = computed(() => {
   return base.length
 })
 
-// 方法
+// 分页切换
 const handlePageChange = (page) => {
   currentPage.value = page
-}
-
-const getTagType = (category) => {
-  const typeMap = {
-    '编程技术': 'primary',
-    '文学小说': 'success',
-    '历史传记': 'warning',
-    '科学科普': 'info',
-    '经济管理': 'danger',
-    '艺术设计': 'primary'
-  }
-  return typeMap[category] || 'info'
 }
 
 onMounted(() => {
@@ -209,6 +193,48 @@ const selectCategory = (cid) => {
 watch(searchQuery, () => {
   currentPage.value = 1
 })
+
+// 删除书籍（标准确认弹窗 + 刷新数据）
+const onDeleteBook = async (book) => {
+  if (!book?.id) {
+    ElMessage.warning('无法删除：缺少图书ID')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      `确认删除《${book.title || '这本书'}》吗？此操作不可撤销。`,
+      '删除确认',
+      {
+        type: 'warning',
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+        confirmButtonClass: 'el-button--danger'
+      }
+    )
+  } catch {
+    return // 用户取消
+  }
+  try {
+    await request({ url: '/delete', method: 'post', data: { id: book.id } })
+    // 刷新列表数据（以服务端为准）
+    await loadBooks()
+    // 如果当前页超出范围则回退一页
+    const start = (currentPage.value - 1) * pageSize.value
+    if (start >= totalBooks.value && currentPage.value > 1) {
+      currentPage.value -= 1
+      await nextTick()
+    }
+    ElMessage.success('删除成功')
+  } catch (e) {
+    console.error(e)
+    ElMessage.error('删除失败，请稍后重试')
+  }
+}
+
+// 跳转到添加图书页
+const goToAddBooks = () => {
+  router.push('/library/addbooks')
+}
 </script>
 
 <style scoped>
@@ -335,7 +361,7 @@ watch(searchQuery, () => {
   position: relative;
   width: 100%;
   /* 使用等比宽高，随列宽变化填充屏幕 */
-  aspect-ratio: 9 / 16;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   background: #f5f5f5;
 }
@@ -351,22 +377,26 @@ watch(searchQuery, () => {
   transform: scale(1.05);
 }
 
-.book-overlay {
+/* 单独定位两个按钮：1/3 与 2/3 位置 */
+.overlay-action {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  left: 50%;
+  transform: translate(-50%, -50%);
   opacity: 0;
   transition: opacity 0.3s;
+  z-index: 1;
 }
 
-.book-item:hover .book-overlay {
+.overlay-action.pos-1of3 { top: 33.333%; }
+.overlay-action.pos-2of3 { top: 66.666%; }
+
+.book-item:hover .overlay-action {
   opacity: 1;
+}
+
+/* 按钮宽度跟随容器，容器为最大按钮宽度，从而对齐边缘 */
+.overlay-actions .el-button {
+  width: 100%;
 }
 
 .book-info {
