@@ -26,7 +26,7 @@
 
         <div class="library-main">
           <div class="toolbar">
-            <el-button type="primary" size="default" @click="goToAddBooks">
+            <el-button type="primary" size="default" @click="openAddDialog">
               <el-icon><Plus /></el-icon>
               添加图书
             </el-button>
@@ -71,6 +71,54 @@
               @current-change="handlePageChange"
             />
           </div>
+
+          <!-- 添加图书弹窗 -->
+          <el-dialog
+            v-model="showAddDialog"
+            title="添加图书"
+            width="520px"
+            :close-on-click-modal="false"
+          >
+            <el-form ref="addFormRef" :model="newBook" :rules="addRules" label-width="90px">
+              <el-form-item label="书名" prop="title">
+                <el-input v-model="newBook.title" placeholder="请输入书名" />
+              </el-form-item>
+              <el-form-item label="作者" prop="author">
+                <el-input v-model="newBook.author" placeholder="请输入作者" />
+              </el-form-item>
+              <el-form-item label="分类" prop="cid">
+                <el-select v-model="newBook.cid" placeholder="请选择分类" style="width: 100%">
+                  <el-option
+                    v-for="c in categories.filter(c=>c.cid!==0)"
+                    :key="c.cid"
+                    :label="c.label"
+                    :value="c.cid"
+                  />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="出版时间">
+                <el-date-picker
+                  v-model="newBook.date"
+                  type="month"
+                  placeholder="选择月份"
+                  value-format="YYYY-MM"
+                  style="width: 100%"
+                />
+              </el-form-item>
+              <el-form-item label="封面地址">
+                <el-input v-model="newBook.cover" placeholder="图片 URL" />
+              </el-form-item>
+              <el-form-item label="简介">
+                <el-input v-model="newBook.abs" type="textarea" rows="3" placeholder="简要介绍" />
+              </el-form-item>
+            </el-form>
+            <template #footer>
+              <span class="dialog-footer">
+                <el-button @click="onAddCancel" :disabled="submitting">取 消</el-button>
+                <el-button type="primary" @click="onAddSubmit" :loading="submitting">保 存</el-button>
+              </span>
+            </template>
+          </el-dialog>
         </div>
       </div>
     </div>
@@ -79,14 +127,10 @@
 
 <script setup>
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
 import { Search, Plus } from '@element-plus/icons-vue'
 import NavMenu from '../common/NavMenu.vue'
 import request from '@/utils/request'
 import { ElMessage, ElMessageBox } from 'element-plus'
-
-// 路由
-const router = useRouter()
 
 // 基础状态
 const categories = ref([
@@ -103,6 +147,24 @@ const searchQuery = ref('')
 const books = ref([])
 const currentPage = ref(1)
 const pageSize = ref(8)
+
+// 添加图书弹窗 & 表单
+const showAddDialog = ref(false)
+const addFormRef = ref()
+const submitting = ref(false)
+const newBook = ref({
+  title: '',
+  author: '',
+  cid: null,
+  date: '', // YYYY-MM（通过 value-format 输出）
+  cover: '',
+  abs: ''
+})
+const addRules = {
+  title: [{ required: true, message: '请输入书名', trigger: 'blur' }],
+  author: [{ required: true, message: '请输入作者', trigger: 'blur' }],
+  cid: [{ required: true, message: '请选择分类', trigger: 'change' }]
+}
 
 const cidLabelMap = {
   1: '文学',
@@ -231,9 +293,43 @@ const onDeleteBook = async (book) => {
   }
 }
 
-// 跳转到添加图书页
-const goToAddBooks = () => {
-  router.push('/library/addbooks')
+// 打开添加弹窗
+const openAddDialog = () => {
+  showAddDialog.value = true
+}
+
+// 取消新增
+const onAddCancel = () => {
+  if (submitting.value) return
+  showAddDialog.value = false
+  resetAddForm()
+}
+
+// 提交新增
+const onAddSubmit = () => {
+  if (!addFormRef.value) return
+  addFormRef.value.validate(async (valid) => {
+    if (!valid) return
+    try {
+      submitting.value = true
+      const payload = { ...newBook.value }
+      await request({ url: '/books', method: 'post', data: payload })
+      ElMessage.success('新增成功')
+      showAddDialog.value = false
+      resetAddForm()
+      await loadBooks()
+    } catch (e) {
+      console.error(e)
+      ElMessage.error('新增失败，请稍后重试')
+    } finally {
+      submitting.value = false
+    }
+  })
+}
+
+const resetAddForm = () => {
+  newBook.value = { title: '', author: '', cid: null, date: '', cover: '', abs: '' }
+  addFormRef.value?.clearValidate?.()
 }
 </script>
 
