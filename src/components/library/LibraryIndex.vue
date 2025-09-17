@@ -45,6 +45,8 @@
             <div class="book-item" v-for="book in filteredBooks" :key="book.id">
               <div class="book-cover">
                 <img :src="book.cover" :alt="book.title" />
+                <!-- 悬浮模糊遮罩（在图片之上、按钮之下） -->
+                <div class="blur-overlay"></div>
                 <!-- 查看详情定位到图片高度的 1/3 处 -->
                 <div class="overlay-action pos-1of3">
                   <el-button type="primary" size="small" @click.stop="onViewDetail(book)">查看详情</el-button>
@@ -473,6 +475,23 @@ const resetAddForm = () => {
   transform: scale(1.05);
 }
 
+/* 悬浮时的模糊遮罩层 */
+.blur-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.2); /* 轻微加暗，提升对比 */
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: 1; /* 在图片之上 */
+  pointer-events: none; /* 不拦截点击，按钮仍可点击 */
+}
+
+.book-item:hover .blur-overlay {
+  opacity: 1;
+}
+
 /* 单独定位两个按钮：1/3 与 2/3 位置 */
 .overlay-action {
   position: absolute;
@@ -480,7 +499,7 @@ const resetAddForm = () => {
   transform: translate(-50%, -50%);
   opacity: 0;
   transition: opacity 0.3s;
-  z-index: 1;
+  z-index: 2; /* 在模糊遮罩之上 */
 }
 
 .overlay-action.pos-1of3 { top: 33.333%; }
