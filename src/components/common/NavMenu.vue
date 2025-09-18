@@ -29,6 +29,9 @@
         </template>
     </el-input>
         <a href="#nowhere" style="position:absolute; color: #222; right: 10%; padding: 15px;">更多功能</a>
+        <div @click="logout" style="cursor:pointer;">
+        <el-icon style="position:absolute;font-size: 40px;color: #222;margin-top: 9px;right: 7%;padding: 10px"><SwitchButton /></el-icon>
+        </div>
 </el-menu>
   </div>
 </template>
@@ -36,7 +39,11 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Search } from '@element-plus/icons-vue'
+import { Search, SwitchButton } from '@element-plus/icons-vue'
+import { useRouter } from 'vue-router'
+import service from '@/utils/request'
+import { storage } from '@/store/store'
+import { ElMessage } from 'element-plus';
 
 // Reactive state
 const navList = ref([
@@ -58,6 +65,17 @@ const currentPath = computed(() => {
   return route.path
 })
 
+const router = useRouter()
+function logout() {
+  service.get('/logout').then(resp => {
+    if (resp.code === 200) {
+      storage.remove('username')
+      storage.remove('password')
+      ElMessage.success({message: "感谢使用，再见！"});
+      router.replace('/login')
+    }
+  })
+}
 </script>
 
 <style scoped>
