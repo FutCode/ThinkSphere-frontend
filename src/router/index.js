@@ -7,6 +7,7 @@ import NotebookIndex from '../components/notebook/NotebookIndex.vue'
 import AdminCenter from '../components/admin/AdminCenter.vue'
 import Home from '../components/Home.vue'
 import Appindex from '../components/home/Appindex.vue'
+import service from '@/utils/request'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -70,7 +71,7 @@ const router = createRouter({
       name: 'AdminCenter',
       component: AdminCenter,
       meta: {
-        requireAuth: false
+        requireAuth: true
       }
     },
     {
@@ -90,7 +91,9 @@ router.beforeEach((to, from, next) => {
         console.log(error)
     }
     if (saved_username != 'username') {
-      next()
+      service.get('/authentication').then(resp => {
+          if (resp) next()
+        })
     } else {
       next({ path: 'login', query: { redirect: to.fullPath } })
     }
