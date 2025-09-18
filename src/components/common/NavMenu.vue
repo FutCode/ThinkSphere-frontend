@@ -4,7 +4,7 @@
       :default-active="currentPath"
       :router="true"
       mode="horizontal"
-      background-color="white"
+      background-color="rgba(255, 255, 255, 0.8)"
       text-color="#222"
       active-text-color="#66ccff"
       style="min-width: 1300px"
@@ -85,5 +85,9 @@ span {
 :deep(.el-input .el-input__prefix .el-icon) {
   font-size: 16px;        /* 调小图标大小（默认是 1em ≈ 20px，可以改成 14px~16px） */
   color: #909399;         /* 颜色柔和点，和 placeholder 匹配 */
+}
+
+:deep(.el-input__inner) {
+  background-color: transparent;
 }
 </style>

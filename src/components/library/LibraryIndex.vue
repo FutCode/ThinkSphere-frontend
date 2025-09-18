@@ -181,11 +181,11 @@ const cidLabelMap = {
 const loadBooks = async () => {
   try {
     const data = await request({ url: '/books', method: 'get' })
-    const list = Array.isArray(data) ? data : []
-    // 为每本书补充 label 字段，便于展示与搜索
+    const list = Array.isArray(data?.result) ? data.result : []
     books.value = list.map(b => ({
       ...b,
-      label: b?.label ?? cidLabelMap[Number(b?.cid)] ?? ''
+      cid: b.category?.id ?? 0,
+      label: b.category?.name ?? '',
     }))
   } catch (err) {
     console.error('加载图书失败', err)
