@@ -12,6 +12,7 @@ import UserProfile from '../components/admin/UserProfile.vue'
 import RoleEdit from '../components/admin/RoleEdit.vue'
 import Home from '../components/Home.vue'
 import Appindex from '../components/home/Appindex.vue'
+import BookManagement from '@/content/BookManagement.vue'
 import service from '@/utils/request'
 
 const router = createRouter({
@@ -98,6 +99,14 @@ const router = createRouter({
           name: 'UserRoleEdit',
           component: RoleEdit,
           meat: {
+            requireAuth: true
+          }
+        },
+        {
+          path: 'content/book',
+          name: 'BookManagement',
+          component: BookManagement,
+          meta: {
             requireAuth: true
           }
         },
