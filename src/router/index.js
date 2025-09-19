@@ -9,6 +9,7 @@ import AdminMenu from '../components/admin/AdminMenu.vue'
 import AdminIndex from '../components/admin/AdminIndex.vue'
 import AdminDashboard from '../components/admin/AdminDashboard.vue'
 import UserProfile from '../components/admin/UserProfile.vue'
+import RoleEdit from '../components/admin/RoleEdit.vue'
 import Home from '../components/Home.vue'
 import Appindex from '../components/home/Appindex.vue'
 import service from '@/utils/request'
@@ -89,6 +90,14 @@ const router = createRouter({
           name: 'UserProfile',
           component: UserProfile,
           meta: {
+            requireAuth: true
+          }
+        },
+        {
+          path: 'user/role',
+          name: 'UserRoleEdit',
+          component: RoleEdit,
+          meat: {
             requireAuth: true
           }
         },
