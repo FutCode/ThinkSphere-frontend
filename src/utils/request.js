@@ -5,7 +5,10 @@ const service = axios.create({
 	baseURL: URL, // url = base url + request url
 	timeout: 10000, // request timeout
 	withCredentials: true,
-	crossDomain: true
+	crossDomain: true,
+	headers: {
+		'Content-Type': 'application/json'
+	}
 })
 
 // http request 拦截器

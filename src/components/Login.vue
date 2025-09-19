@@ -2,12 +2,19 @@
   <div class="login-body">
     <div class="login-panel">
       <div class="login-title">ThinkSphere - 思域</div>
-      <el-form :model="formData" :rules="rules" ref="formDataRef">
+      
+      <!-- 切换登录/注册模式的选项卡 -->
+      <el-tabs v-model="activeTab" @tab-click="handleTabChange">
+        <el-tab-pane label="登录" name="login"></el-tab-pane>
+        <el-tab-pane label="注册" name="register"></el-tab-pane>
+      </el-tabs>
+
+      <el-form :model="formData" :rules="currentRules" ref="formDataRef">
         
         <!-- 用户名输入框 -->
         <el-form-item prop="username">
           <el-input
-            placeholder="请输入账号"
+            :placeholder="isRegisterMode ? '请输入注册账号' : '请输入账号'"
             v-model="formData.username"
             size="large"
             type="text"
@@ -21,11 +28,26 @@
         <!-- 密码输入框 -->
         <el-form-item prop="password">
           <el-input
-            placeholder="请输入密码"
+            :placeholder="isRegisterMode ? '请输入注册密码' : '请输入密码'"
             v-model="formData.password"
             size="large"
             type="password"
-            @keyup.enter.native="login()"
+            @keyup.enter.native="isRegisterMode ? register() : login()"
+          >
+            <template #prefix>
+              <el-icon><Lock /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <!-- 确认密码输入框（仅注册模式显示） -->
+        <el-form-item v-if="isRegisterMode" prop="confirmPassword">
+          <el-input
+            placeholder="请再次输入密码"
+            v-model="formData.confirmPassword"
+            size="large"
+            type="password"
+            @keyup.enter.native="register()"
           >
             <template #prefix>
               <el-icon><Lock /></el-icon>
@@ -37,9 +59,10 @@
           <el-button
             type="primary"
             style="width: 100%;"
-            @click="login()"
+            @click="isRegisterMode ? register() : login()"
             size="large"
-          >登录</el-button>
+            :loading="submitting"
+          >{{ isRegisterMode ? '注册' : '登录' }}</el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -47,14 +70,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, } from 'vue'
-// Element-Plus的依赖采用的是自动导入，所以这里无需显示的引入，其他地方的element-plus引用同理
-// import { ElMessage } from 'element-plus';
-import service from '@/utils/request';      //这里使用自行封装的axios，下文已给出，照搬后修改运行端口即可
-import { useRouter } from 'vue-router';
-
+import { ref, reactive, computed } from 'vue'
+import service from '@/utils/request'
+import { useRouter } from 'vue-router'
 import { User, Lock } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus';
+import { ElMessage } from 'element-plus'
 import { storage } from '@/store/store'
 
 try {
@@ -88,26 +108,82 @@ try {
 
 
 // const checkCodeUrl = "api/checkCode?" + new Date().getTime();
-//表单
+// 表单相关
 const formDataRef = ref();
+const activeTab = ref('login');
+const submitting = ref(false);
+const isRegisterMode = computed(() => activeTab.value === 'register');
+
 let formData = reactive({
     username: "",
-    password: ""
+    password: "",
+    confirmPassword: ""
 });
-const rules = {
+
+// 登录验证规则
+const loginRules = {
     username: [{
         required: true,
-        message: "请输入用户名"
+        message: "请输入用户名",
+        trigger: "blur"
     }],
     password: [{
         required: true,
-        message: "请输入密码"
-    }],
-    // checkCode: [{
-    //     required: true,
-    //     message: "请输入验证码"
-    // }],
-}
+        message: "请输入密码",
+        trigger: "blur"
+    }]
+};
+
+// 注册验证规则
+const registerRules = {
+    username: [
+        {
+            required: true,
+            message: "请输入用户名",
+            trigger: "blur"
+        },
+        {
+            min: 3,
+            max: 20,
+            message: "用户名长度应在 3-20 个字符",
+            trigger: "blur"
+        }
+    ],
+    password: [
+        {
+            required: true,
+            message: "请输入密码",
+            trigger: "blur"
+        },
+        {
+            min: 6,
+            max: 20,
+            message: "密码长度应在 6-20 个字符",
+            trigger: "blur"
+        }
+    ],
+    confirmPassword: [
+        {
+            required: true,
+            message: "请再次输入密码",
+            trigger: "blur"
+        },
+        {
+            validator: (rule, value, callback) => {
+                if (value !== formData.password) {
+                    callback(new Error('两次输入的密码不一致'));
+                } else {
+                    callback();
+                }
+            },
+            trigger: "blur"
+        }
+    ]
+};
+
+const currentRules = computed(() => {
+    return isRegisterMode.value ? registerRules : loginRules;
+});
 
 const router = useRouter();
 
@@ -137,6 +213,10 @@ const login = () => {
     service.post('/login', {
         username: form_obj.username,
         password: form_obj.password
+        }, {
+        headers: {
+            'Content-Type': 'application/json'
+        }
         })
         .then(successResponse => {
         console.log(successResponse)
@@ -159,6 +239,128 @@ const login = () => {
         ElMessage.error('发生错误：' + failResponse)
         })
 };
+
+// 注册功能 - 只发送 username 和 password 的 JSON 格式
+const register = async () => {
+    if (!formDataRef.value) return;
+    
+    try {
+        const valid = await formDataRef.value.validate();
+        if (!valid) return;
+        
+        submitting.value = true;
+        
+        // 数据验证和清理
+        const username = formData.username.trim();
+        const password = formData.password;
+        
+        // 基本验证
+        if (!username || !password) {
+            ElMessage.error('用户名和密码不能为空');
+            submitting.value = false;
+            return;
+        }
+        
+        if (username.length < 3 || username.length > 20) {
+            ElMessage.error('用户名长度应在 3-20 个字符之间');
+            submitting.value = false;
+            return;
+        }
+        
+        if (password.length < 6 || password.length > 20) {
+            ElMessage.error('密码长度应在 6-20 个字符之间');
+            submitting.value = false;
+            return;
+        }
+        
+        // 准备注册数据 - 只包含 username 和 password
+        const requestData = {
+            username: username,
+            password: password
+        };
+        
+        console.log('发送注册请求:', requestData);
+        console.log('请求数据类型检查:', {
+            username: typeof requestData.username,
+            password: typeof requestData.password,
+            usernameLength: requestData.username.length,
+            passwordLength: requestData.password.length
+        });
+        
+        // 尝试不同的请求方式
+        // 方法1: JSON格式（和登录保持一致）
+        let response;
+        try {
+            response = await service.post('/register', requestData);
+        } catch (error) {
+            console.log('JSON格式失败，尝试FormData格式:', error);
+            
+            // 方法2: 尝试FormData格式
+            const formData = new FormData();
+            formData.append('username', requestData.username);
+            formData.append('password', requestData.password);
+            
+            try {
+                response = await service.post('/register', formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data'
+                    }
+                });
+            } catch (formError) {
+                console.log('FormData格式也失败，尝试URL编码格式:', formError);
+                
+                // 方法3: 尝试URL编码格式
+                const urlParams = new URLSearchParams();
+                urlParams.append('username', requestData.username);
+                urlParams.append('password', requestData.password);
+                
+                response = await service.post('/register', urlParams, {
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    }
+                });
+            }
+        }
+        
+        console.log('注册响应:', response);
+        
+        // 根据后端返回结果处理
+        if (response && response.code === 200) {
+            // 注册成功
+            ElMessage.success('注册成功！请登录');
+            // 切换到登录模式
+            activeTab.value = 'login';
+            // 清空确认密码字段，保留用户名和密码方便登录
+            formData.confirmPassword = '';
+        } else {
+            // 注册失败，显示错误信息
+            const errorMsg = response?.message || '注册失败';
+            ElMessage.error(errorMsg);
+        }
+    } catch (error) {
+        console.error('注册失败:', error);
+        // 处理网络错误或服务器错误
+        if (error.response?.data?.message) {
+            ElMessage.error(`注册失败: ${error.response.data.message}`);
+        } else if (error.message) {
+            ElMessage.error(`注册失败: ${error.message}`);
+        } else {
+            ElMessage.error('注册失败：网络或服务器错误');
+        }
+    } finally {
+        submitting.value = false;
+    }
+};
+
+// 切换选项卡处理
+const handleTabChange = () => {
+    // 清空表单验证
+    if (formDataRef.value) {
+        formDataRef.value.clearValidate();
+    }
+    // 清空确认密码字段
+    formData.confirmPassword = '';
+};
 </script>
 
 <style lang="scss" scoped >
@@ -173,17 +375,18 @@ const login = () => {
 
     .login-panel {
         position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        margin: auto;
-
-        padding: 25px;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        
+        padding: 30px;
         width: 26%;
         min-width: 460px;
-        height: 30%;
+        max-width: 500px;
+        /* 移除固定高度，改为自适应 */
         min-height: 300px;
+        max-height: 90vh;
+        overflow-y: auto;
         background: rgba(255, 255, 255, 0.6);
         border-radius: 5%;
         box-shadow: 2px 2px 10px #ddd;
@@ -191,9 +394,46 @@ const login = () => {
         .login-title {
             font-size: 22px;
             text-align: center;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
         }
     }
+}
+
+/* 表单样式优化 */
+:deep(.el-form) {
+    margin-top: 10px;
+}
+
+:deep(.el-form-item) {
+    margin-bottom: 20px;
+}
+
+:deep(.el-form-item:last-child) {
+    margin-bottom: 0;
+    margin-top: 25px;
+}
+
+/* 选项卡样式优化 */
+:deep(.el-tabs__header) {
+    margin-bottom: 25px;
+}
+
+:deep(.el-tabs__nav-wrap::after) {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+:deep(.el-tabs__item) {
+    color: rgba(0, 0, 0, 0.7);
+    font-weight: 500;
+    padding: 0 20px;
+}
+
+:deep(.el-tabs__item.is-active) {
+    color: #409EFF;
+}
+
+:deep(.el-tabs__active-bar) {
+    background-color: #409EFF;
 }
 
 /* 控制输入框前缀图标的大小和位置 */
@@ -206,6 +446,34 @@ const login = () => {
 :deep(.el-input .el-input__prefix .el-icon) {
   font-size: 16px;        /* 调小图标大小（默认是 1em ≈ 20px，可以改成 14px~16px） */
   color: #909399;         /* 颜色柔和点，和 placeholder 匹配 */
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .login-panel {
+    width: 90% !important;
+    min-width: 320px !important;
+    max-width: 420px !important;
+    padding: 25px !important;
+    border-radius: 10px !important;
+  }
+  
+  .login-title {
+    font-size: 20px !important;
+  }
+  
+  :deep(.el-tabs__item) {
+    padding: 0 15px !important;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-panel {
+    width: 95% !important;
+    padding: 20px !important;
+    margin: 10px;
+  }
 }
 
 </style>
