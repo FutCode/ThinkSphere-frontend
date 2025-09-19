@@ -8,24 +8,14 @@
       </div>
       
       <div class="notebook-content">
-        <div class="notebook-sidebar">
-          <h3>笔记分类</h3>
-          <ul class="category-list">
-            <li
-              v-for="cat in categories"
-              :key="cat"
-              class="category-item"
-              :class="{ active: activeCategory === cat }"
-              @click="activeCategory = cat"
-            >
-              {{ cat }}
-            </li>
-          </ul>
-        </div>
-        
         <div class="notebook-main">
-          <div class="toolbar">
-            <el-button type="primary" size="default" @click="openCreateDialog">
+          <div class="toolbar" :class="{ 'no-admin': !isAdmin }">
+            <el-button 
+              v-if="isAdmin" 
+              type="primary" 
+              size="default" 
+              @click="openCreateDialog"
+            >
               <el-icon><Plus /></el-icon>
               新建笔记
             </el-button>
@@ -48,7 +38,7 @@
               </div>
               <div class="note-content" v-html="getPreviewContent(article.articleContentHtml)">
               </div>
-              <div class="note-actions">
+              <div class="note-actions" v-if="isAdmin">
                 <el-button size="small" type="primary" @click.stop="editArticle(article)">
                   <el-icon><Edit /></el-icon>
                   编辑
@@ -114,7 +104,7 @@
             <template #footer>
               <div class="dialog-footer">
                 <el-button @click="viewDialogVisible = false">关闭</el-button>
-                <el-button type="primary" @click="editArticle(viewingArticle)">编辑</el-button>
+                <el-button v-if="isAdmin" type="primary" @click="editArticle(viewingArticle)">编辑</el-button>
               </div>
             </template>
           </el-dialog>
@@ -132,11 +122,27 @@ import NavMenu from '../common/NavMenu.vue'
 import service from '@/utils/request'
 import { MdEditor } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
+import { storage } from '@/store/store'
+
+// 权限检查
+const currentUsername = ref('')
+const isAdmin = computed(() => {
+  return currentUsername.value === 'admin'
+})
+
+// 获取当前用户信息
+function getCurrentUser() {
+  try {
+    const username = storage.get('username')
+    currentUsername.value = username || ''
+  } catch (error) {
+    console.log('获取用户信息失败:', error)
+    currentUsername.value = ''
+  }
+}
 
 // 响应式数据
 const searchQuery = ref('')
-const categories = ref(['全部笔记', '工作笔记', '学习笔记', '个人想法', '项目记录'])
-const activeCategory = ref('全部笔记')
 
 const articles = ref([])
 const currentPage = ref(1)
@@ -202,7 +208,7 @@ function getPreviewContent(htmlContent) {
 async function loadArticles(page = 1) {
   try {
     currentPage.value = page
-    const response = await service.get(`/api/article/${pageSize.value}/${page}`)
+    const response = await service.get(`/article/${pageSize.value}/${page}`)
     
     if (response && response.code === 200) {
       articles.value = response.result.content || []
@@ -280,15 +286,34 @@ async function saveArticle() {
       articleDate: isEdit.value ? articleForm.value.articleDate : Date.now()
     }
     
-    const response = await service.post('/api/admin/content/article', submitData)
+    console.log('提交的数据:', submitData)
+    console.log('请求URL:', '/admin/content/article')
     
-    if (response && response.code === 200) {
+    const response = await service.post('/admin/content/article', submitData)
+    
+    console.log('服务器响应:', response)
+    console.log('响应类型:', typeof response)
+    console.log('响应是否为空:', response === null || response === undefined)
+    
+    // 处理空响应或成功响应
+    if (response === null || response === undefined || response === '') {
+      // 如果响应为空但HTTP状态码是200，可能表示成功
+      ElMessage.success(isEdit.value ? '更新成功' : '保存成功')
+      dialogVisible.value = false
+      resetForm()
+      loadArticles(currentPage.value) // 刷新列表
+    } else if (response && response.code === 200) {
       ElMessage.success(response.message || (isEdit.value ? '更新成功' : '保存成功'))
       dialogVisible.value = false
       resetForm()
       loadArticles(currentPage.value) // 刷新列表
+    } else if (response && response.code) {
+      // 有响应但code不是200
+      ElMessage.error(response.message || '保存失败')
     } else {
-      ElMessage.error(response?.message || '保存失败')
+      // 其他未知响应格式
+      console.log('未知响应格式:', response)
+      ElMessage.error('保存失败：服务器响应格式异常')
     }
   } catch (error) {
     console.error('保存文章失败:', error)
@@ -306,7 +331,7 @@ async function deleteArticle(articleId) {
       type: 'warning'
     })
     
-    const response = await service.delete(`/api/admin/content/article/${articleId}`)
+    const response = await service.delete(`/admin/content/article/${articleId}`)
     
     if (response && response.code === 200) {
       ElMessage.success(response.message || '删除成功')
@@ -324,6 +349,7 @@ async function deleteArticle(articleId) {
 
 // 生命周期
 onMounted(() => {
+  getCurrentUser()
   loadArticles()
 })
 </script>
@@ -360,50 +386,11 @@ onMounted(() => {
 }
 
 .notebook-content {
-  display: flex;
-  gap: 20px;
   min-height: 600px;
 }
 
-.notebook-sidebar {
-  width: 200px;
-  background: #f8f9fa;
-  padding: 20px;
-  border-radius: 8px;
-  height: fit-content;
-}
-
-.notebook-sidebar h3 {
-  margin-bottom: 15px;
-  color: #2c3e50;
-  font-size: 16px;
-}
-
-.category-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.category-item {
-  padding: 10px 15px;
-  cursor: pointer;
-  border-radius: 6px;
-  margin-bottom: 5px;
-  transition: background-color 0.3s;
-}
-
-.category-item:hover {
-  background-color: #e9ecef;
-}
-
-.category-item.active {
-  background-color: #66ccff;
-  color: white;
-}
-
 .notebook-main {
-  flex: 1;
+  width: 100%;
 }
 
 .toolbar {
@@ -411,6 +398,11 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+}
+
+/* 当没有新建按钮时，让搜索框靠右显示 */
+.toolbar.no-admin {
+  justify-content: flex-end;
 }
 
 .search-input {
@@ -602,19 +594,6 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
-  .notebook-content {
-    flex-direction: column;
-  }
-  
-  .notebook-sidebar {
-    width: 100%;
-    order: 2;
-  }
-  
-  .notebook-main {
-    order: 1;
-  }
-  
   .toolbar {
     flex-direction: column;
     gap: 15px;
