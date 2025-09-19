@@ -6,9 +6,9 @@ const service = axios.create({
 	timeout: 10000, // request timeout
 	withCredentials: true,
 	crossDomain: true,
-	headers: {
-		'Content-Type': 'application/json'
-	}
+	// headers: {
+	// 	'Content-Type': 'application/json'
+	// }
 })
 
 // http request 拦截器
@@ -27,10 +27,10 @@ service.interceptors.response.use(
 		console.log('响应拦截器 - 数据类型:', typeof response.data)
 		
 		if(response.status == 200){
-			// 如果响应数据为空，返回一个表示成功的默认对象
-			if (response.data === null || response.data === undefined || response.data === '') {
-				return { code: 200, message: '操作成功', result: null }
-			}
+			// // 如果响应数据为空，返回一个表示成功的默认对象
+			// if (response.data === null || response.data === undefined || response.data === '') {
+			// 	return { code: 200, message: '操作成功', result: null }
+			// }
 			return response.data
 		}
 		return -1;
