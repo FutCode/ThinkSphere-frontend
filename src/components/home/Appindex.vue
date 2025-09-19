@@ -10,7 +10,7 @@
   <footer id="footer" class="footer-blur">
     <Transition name="fade" mode="out-in">
       <div class="power">
-        <span>
+        <span class="footer-author">
           <span :class="startYear < fullYear ? 'c-hidden' : 'hidden'">思域前端由</span>
           <a href="https://www.anka2.top"  target="_blank">
             <!-- {{ siteAuthor }} -->不死鸟Anka
@@ -117,7 +117,8 @@ onUnmounted(() => {
 
 a, .green {
     text-decoration: none;
-    color: var(--color-text) !important;
+    /* color: var(--color-text) !important; */
+    color: #ffffff !important;
     transition: 0.4s;
     padding: 3px;
 }
@@ -154,6 +155,11 @@ a, .green {
 .footer-blur .fade-enter-active,
 .footer-blur .fade-leave-active {
   transition: opacity 0.15s ease-in-out;
+}
+
+.footer-author {
+  color: #ffffff;
+  font-size: 16px;
 }
 
 @media (max-width: 720px) {
