@@ -6,6 +6,7 @@
         <h1>管理中心</h1>
         <p>系统管理和用户设置</p>
       </div>
+      <div class="admin-content">
       <el-menu
         class="el-menu-vertical-demo"
         :default-active="menuList[0]?.id + ''"
@@ -13,6 +14,7 @@
         text-color="#222"
         active-text-color="#66ccff"
         style="width: 220px; border-radius: 8px;"
+        @select="handleMenuSelect"
       >
         <template v-for="item in menuList">
           <el-sub-menu v-if="item.children && item.children.length" :index="item.id + ''" :key="'submenu-' + item.id">
@@ -37,12 +39,17 @@
           </el-menu-item>
         </template>
       </el-menu>
+      <div class="content">
+      <router-view></router-view>
+    </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import NavMenu from '../common/NavMenu.vue'
 import { 
   User, 
@@ -76,6 +83,24 @@ const iconMap = {
 }
 
 const menuList = ref([])
+
+const router = useRouter()
+
+function findPathById(id, list) {
+  for (const item of list) {
+    if (item.id === Number(id)) return item.path
+    if (item.children && item.children.length) {
+      const childPath = findPathById(id, item.children)
+      if (childPath) return childPath
+    }
+  }
+  return null
+}
+
+function handleMenuSelect(index) {
+  const path = findPathById(index, menuList.value)
+  if (path) router.push(path)
+}
 
 onMounted(() => {
   service.get('/menu').then(resp => {
@@ -121,6 +146,7 @@ onMounted(() => {
   display: flex;
   gap: 20px;
   min-height: 700px;
+  min-width: 0;
 }
 
 .admin-sidebar {
@@ -164,6 +190,7 @@ onMounted(() => {
 
 .admin-main {
   flex: 1;
+  min-width: 0; /* 防止内容溢出 */
 }
 
 .stats-cards {
@@ -234,5 +261,13 @@ onMounted(() => {
 
 .user-table {
   width: 100%;
+}
+
+/* 让 .content 撑满剩余宽度 */
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 </style>

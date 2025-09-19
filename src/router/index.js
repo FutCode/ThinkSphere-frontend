@@ -6,6 +6,9 @@ import AddBooks from '../components/library/AddBooks.vue'
 import NotebookIndex from '../components/notebook/NotebookIndex.vue'
 import AdminCenter from '../components/admin/AdminCenter.vue'
 import AdminMenu from '../components/admin/AdminMenu.vue'
+import AdminIndex from '../components/admin/AdminIndex.vue'
+import AdminDashboard from '../components/admin/AdminDashboard.vue'
+import UserProfile from '../components/admin/UserProfile.vue'
 import Home from '../components/Home.vue'
 import Appindex from '../components/home/Appindex.vue'
 import service from '@/utils/request'
@@ -71,9 +74,25 @@ const router = createRouter({
       path: '/admin',
       name: 'AdminMenu',
       component: AdminMenu,
-      meta: {
-        requireAuth: true
-      }
+      redirect: '/admin/dashboard',
+      children: [
+        {
+          path: 'dashboard',
+          name: 'AdminDashboard',
+          component: AdminDashboard,
+          meta: {
+            requireAuth: true
+          }
+        },
+        {
+          path: 'user/profile',
+          name: 'UserProfile',
+          component: UserProfile,
+          meta: {
+            requireAuth: true
+          }
+        },
+      ]
     },
     {
       path: '/login',
