@@ -14,6 +14,7 @@ import Home from '../components/Home.vue'
 import Appindex from '../components/home/Appindex.vue'
 import BookManagement from '@/content/BookManagement.vue'
 import ArticleManagement from '../components/admin/ArticleManagement.vue'
+import NotFound from '@/components/NotFound.vue'
 import service from '@/utils/request'
 
 const router = createRouter({
@@ -23,6 +24,7 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeView,
+      redirect: '/index',
     },
     {
       path: '/about',
@@ -125,6 +127,15 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: () => import('../components/Login.vue'),
+    },
+    {
+      path: '/notfound',
+      name: 'NotFound',
+      component: NotFound,
+    },
+    {
+      path: '/:catchAll(.*)',
+      redirect: '/notfound',
     },
   ],
 })
