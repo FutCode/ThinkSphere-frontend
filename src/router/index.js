@@ -5,6 +5,7 @@ import Library from '../components/library/LibraryIndex.vue'
 import AddBooks from '../components/library/AddBooks.vue'
 import NotebookIndex from '../components/notebook/NotebookIndex.vue'
 import AdminCenter from '../components/admin/AdminCenter.vue'
+import AdminMenu from '../components/admin/AdminMenu.vue'
 import Home from '../components/Home.vue'
 import Appindex from '../components/home/Appindex.vue'
 import service from '@/utils/request'
@@ -68,8 +69,8 @@ const router = createRouter({
     },
     {
       path: '/admin',
-      name: 'AdminCenter',
-      component: AdminCenter,
+      name: 'AdminMenu',
+      component: AdminMenu,
       meta: {
         requireAuth: true
       }
