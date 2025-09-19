@@ -7,6 +7,21 @@
       </div>
     </div>
   </div>
+  <footer id="footer" class="footer-blur">
+    <Transition name="fade" mode="out-in">
+      <div class="power">
+        <span>
+          <span :class="startYear < fullYear ? 'c-hidden' : 'hidden'">思域前端由</span>
+          <a href="https://www.anka2.top"  target="_blank">
+            <!-- {{ siteAuthor }} -->不死鸟Anka
+          </a> & <a href="https://www.dignity.team"  target="_blank">
+            Bertrand
+          </a>
+           用♥打造
+        </span>
+      </div>
+    </Transition>
+  </footer>
 </template>
 
 <script setup>
@@ -99,5 +114,65 @@ onUnmounted(() => {
 .content {
   margin-top: 0px !important;
 }
+
+a, .green {
+    text-decoration: none;
+    color: var(--color-text) !important;
+    transition: 0.4s;
+    padding: 3px;
+}
+
+@media (hover: hover) {
+    a:hover {
+        background-color: hsla(150, 1%, 56%, 0.2); 
+        color: #66ccff !important;
+    }
+}
+
+
+.footer-blur {
+  width: 100vw;
+  position: relative;
+  left: 0;
+  bottom: 0;
+  height: 46px;
+  line-height: 46px;
+  text-align: center;
+  z-index: 100;
+  font-size: 14px;
+  word-break: keep-all;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  background: rgba(0, 0, 0, 0.25);
+  box-shadow: 0 -2px 16px 0 rgba(0,0,0,0.12);
+}
+
+.footer-blur .power {
+  animation: fade 0.3s;
+}
+
+.footer-blur .fade-enter-active,
+.footer-blur .fade-leave-active {
+  transition: opacity 0.15s ease-in-out;
+}
+
+@media (max-width: 720px) {
+  .footer-blur {
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .footer-blur .c-hidden {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer-blur .hidden {
+    display: none;
+  }
+}
+
 </style>
 
