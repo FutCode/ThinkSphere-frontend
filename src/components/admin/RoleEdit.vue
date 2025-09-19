@@ -129,17 +129,18 @@ const saveRole = async () => {
   // 菜单 id
   const menuIds = checkedMenuIds.value
   // 编辑角色信息
-  await request.put('/admin/role', {
-    id: editRole.id,
-    name: editRole.name,
-    nameZh: editRole.nameZh,
-    perms: permsIds
-  })
+await request.put('/admin/role', {
+  id: editRole.id,
+  name: editRole.name,
+  nameZh: editRole.nameZh,
+  enabled: editRole.enabled,
+  perms: editRole.perms.map(id => ({ id })),
+  menus: editRole.menus
+})
   // 菜单分配
-  await request.put('/admin/role/menu', {
-    rid: editRole.id,
-    menusIds: { menuIds }
-  })
+await request.put(`/admin/role/menu?rid=${editRole.id}`, {
+  menusIds: checkedMenuIds.value
+})
   ElMessage.success('保存成功')
   fetchRoles()
 }
