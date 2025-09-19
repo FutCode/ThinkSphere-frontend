@@ -81,7 +81,7 @@
             top="5vh"
             @close="resetForm"
           >
-            <el-form :model="articleForm" :rules="rules" ref="formRef" label-width="90px">
+            <el-form :model="articleForm" :rules="rules" ref="formRef" label-width="70px">
               <el-form-item label="标题" prop="articleTitle">
                 <el-input v-model="articleForm.articleTitle" placeholder="请输入文章标题" maxlength="100" show-word-limit />
               </el-form-item>
@@ -492,6 +492,22 @@ onMounted(() => {
   gap: 10px;
 }
 
+/* 对话框表单样式优化 */
+:deep(.el-dialog__body) {
+  padding: 20px 24px;
+}
+
+:deep(.el-form-item__label) {
+  padding-right: 12px !important;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+:deep(.el-form-item__label::before) {
+  margin-right: 4px;
+}
+
 .article-meta {
   margin-bottom: 20px;
   padding-bottom: 10px;
@@ -554,6 +570,35 @@ onMounted(() => {
 
 .article-content :deep(li) {
   margin: 8px 0;
+}
+
+/* Markdown 编辑器底部状态栏样式调整 */
+:deep(.md-editor-footer) {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 16px;
+}
+
+:deep(.md-editor-footer-left),
+:deep(.md-editor-footer-right) {
+  display: flex;
+  align-items: center;
+}
+
+:deep(.md-editor-footer-left > *),
+:deep(.md-editor-footer-right > *) {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+:deep(.md-editor-status-size),
+:deep(.md-editor-sync-scroll) {
+  display: flex;
+  align-items: center;
+  line-height: 1;
+  font-size: 12px;
 }
 
 @media (max-width: 768px) {
