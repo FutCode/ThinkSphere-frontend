@@ -26,7 +26,12 @@
 
         <div class="library-main">
           <div class="toolbar">
-            <el-button type="primary" size="default" @click="openAddDialog">
+            <el-button 
+              v-if="isAdmin" 
+              type="primary" 
+              size="default" 
+              @click="openAddDialog"
+            >
               <el-icon><Plus /></el-icon>
               添加图书
             </el-button>
@@ -47,14 +52,25 @@
                 <img :src="book.cover" :alt="book.title" />
                 <!-- 悬浮模糊遮罩（在图片之上、按钮之下） -->
                 <div class="blur-overlay"></div>
-                <!-- 查看详情定位到图片高度的 1/3 处 -->
-                <div class="overlay-action pos-1of3">
-                  <el-button type="primary" size="small" @click.stop="onViewDetail(book)">查看详情</el-button>
-                </div>
-                <!-- 删除此书定位到图片高度的 2/3 处 -->
-                <div class="overlay-action pos-2of3">
-                  <el-button type="danger" size="small" @click.stop="onDeleteBook(book)">删除此书</el-button>
-                </div>
+                
+                <!-- 管理员权限：显示查看详情和删除按钮 -->
+                <template v-if="isAdmin">
+                  <!-- 查看详情定位到图片高度的 1/3 处 -->
+                  <div class="overlay-action pos-1of3">
+                    <el-button type="primary" size="small" @click.stop="onViewDetail(book)">查看详情</el-button>
+                  </div>
+                  <!-- 删除此书定位到图片高度的 2/3 处 -->
+                  <div class="overlay-action pos-2of3">
+                    <el-button type="danger" size="small" @click.stop="onDeleteBook(book)">删除此书</el-button>
+                  </div>
+                </template>
+                
+                <!-- 普通用户/访客权限：只显示查看详情按钮，居中显示 -->
+                <template v-else>
+                  <div class="overlay-action pos-center">
+                    <el-button type="primary" size="small" @click.stop="onViewDetail(book)">查看详情</el-button>
+                  </div>
+                </template>
               </div>
               <div class="book-info">
                 <h4 class="book-title">{{ book.title }}</h4>
@@ -133,6 +149,24 @@ import { Search, Plus } from '@element-plus/icons-vue'
 import NavMenu from '../common/NavMenu.vue'
 import request from '@/utils/request'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { storage } from '@/store/store'
+
+// 权限检查
+const currentUsername = ref('')
+const isAdmin = computed(() => {
+  return currentUsername.value === 'admin'
+})
+
+// 获取当前用户信息
+function getCurrentUser() {
+  try {
+    const username = storage.get('username')
+    currentUsername.value = username || ''
+  } catch (error) {
+    console.log('获取用户信息失败:', error)
+    currentUsername.value = ''
+  }
+}
 
 // 基础状态
 const categories = ref([
@@ -233,6 +267,7 @@ const handlePageChange = (page) => {
 }
 
 onMounted(() => {
+  getCurrentUser()
   loadBooks()
 })
 
@@ -504,6 +539,7 @@ const resetAddForm = () => {
 
 .overlay-action.pos-1of3 { top: 33.333%; }
 .overlay-action.pos-2of3 { top: 66.666%; }
+.overlay-action.pos-center { top: 50%; }
 
 .book-item:hover .overlay-action {
   opacity: 1;
