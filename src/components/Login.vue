@@ -55,6 +55,49 @@
           </el-input>
         </el-form-item>
 
+        <!-- 真实姓名输入框（仅注册模式显示） -->
+        <el-form-item v-if="isRegisterMode" prop="name">
+          <el-input
+            placeholder="请输入真实姓名"
+            v-model="formData.name"
+            size="large"
+            type="text"
+          >
+            <template #prefix>
+              <el-icon><User /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <!-- 手机号输入框（仅注册模式显示） -->
+        <el-form-item v-if="isRegisterMode" prop="phone">
+          <el-input
+            placeholder="请输入手机号"
+            v-model="formData.phone"
+            size="large"
+            type="tel"
+          >
+            <template #prefix>
+              <el-icon><Phone /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <!-- 邮箱输入框（仅注册模式显示） -->
+        <el-form-item v-if="isRegisterMode" prop="email">
+          <el-input
+            placeholder="请输入邮箱地址"
+            v-model="formData.email"
+            size="large"
+            type="email"
+            @keyup.enter.native="register()"
+          >
+            <template #prefix>
+              <el-icon><Message /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
         <el-form-item label="">
           <el-button
             type="primary"
@@ -73,7 +116,7 @@
 import { ref, reactive, computed } from 'vue'
 import service from '@/utils/request'
 import { useRouter } from 'vue-router'
-import { User, Lock } from '@element-plus/icons-vue'
+import { User, Lock, Phone, Message } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { storage } from '@/store/store'
 
@@ -117,7 +160,10 @@ const isRegisterMode = computed(() => activeTab.value === 'register');
 let formData = reactive({
     username: "",
     password: "",
-    confirmPassword: ""
+    confirmPassword: "",
+    name: "",
+    phone: "",
+    email: ""
 });
 
 // 登录验证规则
@@ -146,6 +192,43 @@ const registerRules = {
             min: 3,
             max: 20,
             message: "用户名长度应在 3-20 个字符",
+            trigger: "blur"
+        }
+    ],
+    name: [
+        {
+            required: true,
+            message: "请输入真实姓名",
+            trigger: "blur"
+        },
+        {
+            min: 2,
+            max: 10,
+            message: "姓名长度应在 2-10 个字符",
+            trigger: "blur"
+        }
+    ],
+    phone: [
+        {
+            required: true,
+            message: "请输入手机号",
+            trigger: "blur"
+        },
+        {
+            pattern: /^1[3-9]\d{9}$/,
+            message: "请输入正确的手机号格式",
+            trigger: "blur"
+        }
+    ],
+    email: [
+        {
+            required: true,
+            message: "请输入邮箱",
+            trigger: "blur"
+        },
+        {
+            type: 'email',
+            message: "请输入正确的邮箱格式",
             trigger: "blur"
         }
     ],
@@ -253,74 +336,37 @@ const register = async () => {
         // 数据验证和清理
         const username = formData.username.trim();
         const password = formData.password;
+        const name = formData.name.trim();
+        const phone = formData.phone.trim();
+        const email = formData.email.trim();
         
         // 基本验证
-        if (!username || !password) {
-            ElMessage.error('用户名和密码不能为空');
+        if (!username || !password || !name || !phone || !email) {
+            ElMessage.error('所有字段都不能为空');
             submitting.value = false;
             return;
         }
         
-        if (username.length < 3 || username.length > 20) {
-            ElMessage.error('用户名长度应在 3-20 个字符之间');
-            submitting.value = false;
-            return;
-        }
-        
-        if (password.length < 6 || password.length > 20) {
-            ElMessage.error('密码长度应在 6-20 个字符之间');
-            submitting.value = false;
-            return;
-        }
-        
-        // 准备注册数据 - 只包含 username 和 password
+        // 准备注册数据 - 发送完整的User对象
         const requestData = {
             username: username,
-            password: password
+            password: password,
+            name: name,
+            phone: phone,
+            email: email
         };
         
         console.log('发送注册请求:', requestData);
         console.log('请求数据类型检查:', {
             username: typeof requestData.username,
             password: typeof requestData.password,
-            usernameLength: requestData.username.length,
-            passwordLength: requestData.password.length
+            name: typeof requestData.name,
+            phone: typeof requestData.phone,
+            email: typeof requestData.email
         });
         
-        // 尝试不同的请求方式
-        // 方法1: JSON格式（和登录保持一致）
-        let response;
-        try {
-            response = await service.post('/register', requestData);
-        } catch (error) {
-            console.log('JSON格式失败，尝试FormData格式:', error);
-            
-            // 方法2: 尝试FormData格式
-            const formData = new FormData();
-            formData.append('username', requestData.username);
-            formData.append('password', requestData.password);
-            
-            try {
-                response = await service.post('/register', formData, {
-                    headers: {
-                        'Content-Type': 'multipart/form-data'
-                    }
-                });
-            } catch (formError) {
-                console.log('FormData格式也失败，尝试URL编码格式:', formError);
-                
-                // 方法3: 尝试URL编码格式
-                const urlParams = new URLSearchParams();
-                urlParams.append('username', requestData.username);
-                urlParams.append('password', requestData.password);
-                
-                response = await service.post('/register', urlParams, {
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded'
-                    }
-                });
-            }
-        }
+        // 发送注册请求
+        const response = await service.post('/register', requestData);
         
         console.log('注册响应:', response);
         
@@ -358,8 +404,11 @@ const handleTabChange = () => {
     if (formDataRef.value) {
         formDataRef.value.clearValidate();
     }
-    // 清空确认密码字段
+    // 清空注册专用字段
     formData.confirmPassword = '';
+    formData.name = '';
+    formData.phone = '';
+    formData.email = '';
 };
 </script>
 
