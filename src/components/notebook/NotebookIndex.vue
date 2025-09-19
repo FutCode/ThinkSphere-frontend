@@ -8,21 +8,6 @@
       </div>
       
       <div class="notebook-content">
-        <div class="notebook-sidebar">
-          <h3>笔记分类</h3>
-          <ul class="category-list">
-            <li
-              v-for="cat in categories"
-              :key="cat"
-              class="category-item"
-              :class="{ active: activeCategory === cat }"
-              @click="activeCategory = cat"
-            >
-              {{ cat }}
-            </li>
-          </ul>
-        </div>
-        
         <div class="notebook-main">
           <div class="toolbar" :class="{ 'no-admin': !isAdmin }">
             <el-button 
@@ -158,8 +143,6 @@ function getCurrentUser() {
 
 // 响应式数据
 const searchQuery = ref('')
-const categories = ref(['全部笔记', '工作笔记', '学习笔记', '个人想法', '项目记录'])
-const activeCategory = ref('全部笔记')
 
 const articles = ref([])
 const currentPage = ref(1)
@@ -303,15 +286,34 @@ async function saveArticle() {
       articleDate: isEdit.value ? articleForm.value.articleDate : Date.now()
     }
     
+    console.log('提交的数据:', submitData)
+    console.log('请求URL:', '/admin/content/article')
+    
     const response = await service.post('/admin/content/article', submitData)
     
-    if (response && response.code === 200) {
+    console.log('服务器响应:', response)
+    console.log('响应类型:', typeof response)
+    console.log('响应是否为空:', response === null || response === undefined)
+    
+    // 处理空响应或成功响应
+    if (response === null || response === undefined || response === '') {
+      // 如果响应为空但HTTP状态码是200，可能表示成功
+      ElMessage.success(isEdit.value ? '更新成功' : '保存成功')
+      dialogVisible.value = false
+      resetForm()
+      loadArticles(currentPage.value) // 刷新列表
+    } else if (response && response.code === 200) {
       ElMessage.success(response.message || (isEdit.value ? '更新成功' : '保存成功'))
       dialogVisible.value = false
       resetForm()
       loadArticles(currentPage.value) // 刷新列表
+    } else if (response && response.code) {
+      // 有响应但code不是200
+      ElMessage.error(response.message || '保存失败')
     } else {
-      ElMessage.error(response?.message || '保存失败')
+      // 其他未知响应格式
+      console.log('未知响应格式:', response)
+      ElMessage.error('保存失败：服务器响应格式异常')
     }
   } catch (error) {
     console.error('保存文章失败:', error)
@@ -384,50 +386,11 @@ onMounted(() => {
 }
 
 .notebook-content {
-  display: flex;
-  gap: 20px;
   min-height: 600px;
 }
 
-.notebook-sidebar {
-  width: 200px;
-  background: #f8f9fa;
-  padding: 20px;
-  border-radius: 8px;
-  height: fit-content;
-}
-
-.notebook-sidebar h3 {
-  margin-bottom: 15px;
-  color: #2c3e50;
-  font-size: 16px;
-}
-
-.category-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.category-item {
-  padding: 10px 15px;
-  cursor: pointer;
-  border-radius: 6px;
-  margin-bottom: 5px;
-  transition: background-color 0.3s;
-}
-
-.category-item:hover {
-  background-color: #e9ecef;
-}
-
-.category-item.active {
-  background-color: #66ccff;
-  color: white;
-}
-
 .notebook-main {
-  flex: 1;
+  width: 100%;
 }
 
 .toolbar {
@@ -631,19 +594,6 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
-  .notebook-content {
-    flex-direction: column;
-  }
-  
-  .notebook-sidebar {
-    width: 100%;
-    order: 2;
-  }
-  
-  .notebook-main {
-    order: 1;
-  }
-  
   .toolbar {
     flex-direction: column;
     gap: 15px;

@@ -270,6 +270,80 @@ const currentRules = computed(() => {
 
 const router = useRouter();
 
+// 字段错误解析函数
+const parseFieldError = (errorMessage) => {
+    if (!errorMessage) return '注册失败，请检查输入信息';
+    
+    const message = errorMessage.toLowerCase();
+    
+    // 用户名相关错误
+    if (message.includes('用户名') || message.includes('username')) {
+        if (message.includes('已存在') || message.includes('exist') || message.includes('duplicate')) {
+            return '用户名已存在，请更换其他用户名';
+        } else if (message.includes('长度') || message.includes('length')) {
+            return '用户名长度不符合要求（3-20个字符）';
+        } else if (message.includes('格式') || message.includes('format')) {
+            return '用户名格式不正确';
+        } else {
+            return '用户名输入有误';
+        }
+    }
+    
+    // 密码相关错误
+    else if (message.includes('密码') || message.includes('password')) {
+        if (message.includes('长度') || message.includes('length')) {
+            return '密码长度不符合要求（6-20个字符）';
+        } else if (message.includes('格式') || message.includes('format')) {
+            return '密码格式不符合要求';
+        } else {
+            return '密码输入有误';
+        }
+    }
+    
+    // 姓名相关错误
+    else if (message.includes('姓名') || message.includes('name') && !message.includes('username')) {
+        if (message.includes('长度') || message.includes('length')) {
+            return '姓名长度不符合要求（2-10个字符）';
+        } else if (message.includes('格式') || message.includes('format')) {
+            return '姓名格式不正确，请输入真实姓名';
+        } else {
+            return '姓名输入有误';
+        }
+    }
+    
+    // 手机号相关错误
+    else if (message.includes('手机') || message.includes('phone')) {
+        if (message.includes('已存在') || message.includes('exist') || message.includes('duplicate')) {
+            return '该手机号已被注册';
+        } else if (message.includes('格式') || message.includes('format')) {
+            return '手机号格式不正确，请输入11位手机号';
+        } else {
+            return '手机号输入有误';
+        }
+    }
+    
+    // 邮箱相关错误
+    else if (message.includes('邮箱') || message.includes('email')) {
+        if (message.includes('已存在') || message.includes('exist') || message.includes('duplicate')) {
+            return '该邮箱已被注册';
+        } else if (message.includes('格式') || message.includes('format')) {
+            return '邮箱格式不正确，请输入有效的邮箱地址';
+        } else {
+            return '邮箱输入有误';
+        }
+    }
+    
+    // 参数错误
+    else if (message.includes('参数') || message.includes('parameter')) {
+        return '输入参数不完整，请检查所有必填字段';
+    }
+    
+    // 默认返回原始错误信息
+    else {
+        return errorMessage;
+    }
+};
+
 const login = () => {
     var form_obj = JSON.parse(JSON.stringify(formData));
     // console.log(form_obj);
@@ -381,17 +455,24 @@ const register = async () => {
         } else {
             // 注册失败，显示错误信息
             const errorMsg = response?.message || '注册失败';
-            ElMessage.error(errorMsg);
+            const friendlyMessage = parseFieldError(errorMsg);
+            ElMessage.error(friendlyMessage);
         }
     } catch (error) {
         console.error('注册失败:', error);
+        
         // 处理网络错误或服务器错误
-        if (error.response?.data?.message) {
-            ElMessage.error(`注册失败: ${error.response.data.message}`);
+        if (error.response?.data) {
+            const errorData = error.response.data;
+            console.log('错误详情:', errorData);
+            
+            // 使用智能解析函数处理错误信息
+            const friendlyMessage = parseFieldError(errorData.message);
+            ElMessage.error(friendlyMessage);
         } else if (error.message) {
             ElMessage.error(`注册失败: ${error.message}`);
         } else {
-            ElMessage.error('注册失败：网络或服务器错误');
+            ElMessage.error('注册失败，请检查输入内容后重试');
         }
     } finally {
         submitting.value = false;
