@@ -17,7 +17,7 @@
       >
       <!-- prefix-icon="el-icon-search"图标找不到时会让前面空很宽一截 -->
        <!-- Invalid prop: validation failed. Expected one of ["", "default", "small", "large"], got value "medium".  -->
-      <el-input
+      <!-- <el-input
         placeholder="快速搜索..."
         size=""
         style="width: auto; position: absolute; margin-top: 12px; right: 18%"
@@ -27,16 +27,24 @@
       <template #prefix>
             <el-icon><Search /></el-icon>
         </template>
-    </el-input>
-        <a href="#nowhere" style="position:absolute; color: #222; right: 10%; padding: 15px;">更多功能</a>
-        <div @click="logout" style="cursor:pointer;">
-        <el-icon style="position:absolute;font-size: 40px;color: #222;margin-top: 9px;right: 7%;padding: 10px"><SwitchButton /></el-icon>
+    </el-input> -->
+        <!-- <a href="#nowhere" style="position:absolute; color: #222; right: 10%; padding: 15px;">更多功能</a> -->
+        <div
+          class="username"
+          :style="showusername === '未登录' ? 'position:absolute; color:#409EFF; right:10%; padding:16px; cursor:pointer; text-decoration:underline;' : 'position:absolute; color:#222; right:10%; padding:16px;'"
+          @click="handleUsernameClick"
+        >
+          {{ showusername }}
+        </div>
+        <div v-if="showusername !== '未登录'" @click="logout" style="cursor:pointer;">
+          <el-icon style="position:absolute;font-size: 40px;color: #222;margin-top: 9px;right: 7%;padding: 10px"><SwitchButton /></el-icon>
         </div>
 </el-menu>
   </div>
 </template>
 
 <script setup>
+const showusername = ref('未登录')
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { Search, SwitchButton } from '@element-plus/icons-vue'
@@ -45,6 +53,16 @@ import service from '@/utils/request'
 import { storage } from '@/store/store'
 import { ElMessage } from 'element-plus';
 
+try {
+  var saved_username = storage.get('username')
+  if (saved_username != 'username') {
+    showusername.value = saved_username
+  } else {
+    showusername.value = '未登录'
+  }
+} catch (error) {
+  console.log(error)
+}
 // Reactive state
 const navList = ref([
   { name: '/index', navItem: '首页' },
@@ -66,6 +84,11 @@ const currentPath = computed(() => {
 })
 
 const router = useRouter()
+function handleUsernameClick() {
+  if (showusername.value === '未登录') {
+    router.replace('/login')
+  }
+}
 function logout() {
   service.get('/logout').then(resp => {
     if (resp.code === 200) {
