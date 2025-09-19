@@ -24,8 +24,13 @@
         </div>
         
         <div class="notebook-main">
-          <div class="toolbar">
-            <el-button type="primary" size="default" @click="openCreateDialog">
+          <div class="toolbar" :class="{ 'no-admin': !isAdmin }">
+            <el-button 
+              v-if="isAdmin" 
+              type="primary" 
+              size="default" 
+              @click="openCreateDialog"
+            >
               <el-icon><Plus /></el-icon>
               新建笔记
             </el-button>
@@ -48,7 +53,7 @@
               </div>
               <div class="note-content" v-html="getPreviewContent(article.articleContentHtml)">
               </div>
-              <div class="note-actions">
+              <div class="note-actions" v-if="isAdmin">
                 <el-button size="small" type="primary" @click.stop="editArticle(article)">
                   <el-icon><Edit /></el-icon>
                   编辑
@@ -114,7 +119,7 @@
             <template #footer>
               <div class="dialog-footer">
                 <el-button @click="viewDialogVisible = false">关闭</el-button>
-                <el-button type="primary" @click="editArticle(viewingArticle)">编辑</el-button>
+                <el-button v-if="isAdmin" type="primary" @click="editArticle(viewingArticle)">编辑</el-button>
               </div>
             </template>
           </el-dialog>
@@ -132,6 +137,24 @@ import NavMenu from '../common/NavMenu.vue'
 import service from '@/utils/request'
 import { MdEditor } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
+import { storage } from '@/store/store'
+
+// 权限检查
+const currentUsername = ref('')
+const isAdmin = computed(() => {
+  return currentUsername.value === 'admin'
+})
+
+// 获取当前用户信息
+function getCurrentUser() {
+  try {
+    const username = storage.get('username')
+    currentUsername.value = username || ''
+  } catch (error) {
+    console.log('获取用户信息失败:', error)
+    currentUsername.value = ''
+  }
+}
 
 // 响应式数据
 const searchQuery = ref('')
@@ -202,7 +225,7 @@ function getPreviewContent(htmlContent) {
 async function loadArticles(page = 1) {
   try {
     currentPage.value = page
-    const response = await service.get(`/api/article/${pageSize.value}/${page}`)
+    const response = await service.get(`/article/${pageSize.value}/${page}`)
     
     if (response && response.code === 200) {
       articles.value = response.result.content || []
@@ -280,7 +303,7 @@ async function saveArticle() {
       articleDate: isEdit.value ? articleForm.value.articleDate : Date.now()
     }
     
-    const response = await service.post('/api/admin/content/article', submitData)
+    const response = await service.post('/admin/content/article', submitData)
     
     if (response && response.code === 200) {
       ElMessage.success(response.message || (isEdit.value ? '更新成功' : '保存成功'))
@@ -306,7 +329,7 @@ async function deleteArticle(articleId) {
       type: 'warning'
     })
     
-    const response = await service.delete(`/api/admin/content/article/${articleId}`)
+    const response = await service.delete(`/admin/content/article/${articleId}`)
     
     if (response && response.code === 200) {
       ElMessage.success(response.message || '删除成功')
@@ -324,6 +347,7 @@ async function deleteArticle(articleId) {
 
 // 生命周期
 onMounted(() => {
+  getCurrentUser()
   loadArticles()
 })
 </script>
@@ -411,6 +435,11 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+}
+
+/* 当没有新建按钮时，让搜索框靠右显示 */
+.toolbar.no-admin {
+  justify-content: flex-end;
 }
 
 .search-input {
